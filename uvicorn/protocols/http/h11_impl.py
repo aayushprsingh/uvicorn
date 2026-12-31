@@ -180,6 +180,11 @@ class H11Protocol(asyncio.Protocol):
     def data_received(self, data: bytes) -> None:
         self._unset_keepalive_if_required()
 
+        # Ignore late data received after the connection is already closing
+        # to prevent LocalProtocolError when the h11 state machine is in CLOSED/ERROR state
+        if self.conn.their_state in (h11.CLOSED, h11.ERROR) or self.conn.our_state in (h11.CLOSED, h11.ERROR):
+            return
+
         self.conn.receive_data(data)
         self.handle_events()
 
